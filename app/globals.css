@@ -1,11 +1,13 @@
 @import "tailwindcss";
 :root {
   --ink: #302e2d;
-  --muted: #918c88;
-  --rose: #a77565;
+  --muted: #70655e;
+  --rose: #885b49;
   --border: #eee9e5;
   --paper: #faf9f7;
   --soft: #f4ebe6;
+  --surface: #fff;
+  color-scheme: light;
 }
 * {
   box-sizing: border-box;
@@ -32,8 +34,9 @@ textarea {
   -webkit-tap-highlight-color: transparent;
 }
 button {
+  color: inherit;
   cursor: pointer;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 7px;
   padding: 10px 15px;
@@ -103,7 +106,7 @@ small {
   box-shadow: 0 3px 5px #a7756514;
 }
 .primary:hover {
-  background: #956452;
+  background: #744b3c;
 }
 .icon-button {
   padding: 7px;
@@ -128,7 +131,7 @@ small {
   position: fixed;
   inset: 0 auto 0 0;
   width: 232px;
-  background: #fff;
+  background: var(--surface);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
@@ -671,7 +674,7 @@ textarea {
 }
 input::placeholder,
 textarea::placeholder {
-  color: #b5aca4;
+  color: #796d63;
 }
 textarea {
   min-height: 87px;
@@ -686,7 +689,7 @@ textarea {
 }
 .field > label {
   font-size: 13px;
-  color: #7d726b;
+  color: #65564c;
 }
 .form-grid {
   display: grid;
@@ -1501,4 +1504,366 @@ fieldset {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Branding, appearance and revenue */
+.login-mobile-logo {
+  display: none;
+}
+[data-theme="dark"] :is(.service-icon, .tone-1, .tone-2, .count) {
+  background: var(--soft);
+  color: var(--rose);
+}
+@media (max-width: 850px) {
+  .login-mobile-logo {
+    display: block;
+    margin-bottom: 24px;
+  }
+}
+.brand-logo,
+.footer-logo {
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.brand {
+  gap: 9px;
+  padding-left: 0;
+}
+.brand > div {
+  font-size: 22px;
+}
+.brand span {
+  font-size: 9px;
+  letter-spacing: 1.2px;
+}
+.main-footer > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.theme-toggle {
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.login-form > .theme-toggle {
+  display: flex;
+  width: max-content;
+  align-self: flex-end;
+  margin-bottom: 24px;
+}
+.login-form > [role="status"] { margin-top: 12px; font-size: 14px; line-height: 1.6; }
+.revenue-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.revenue-toolbar .field {
+  margin: 0;
+}
+.revenue-note {
+  line-height: 1.7;
+  margin: 20px 0;
+  max-width: 900px;
+}
+.revenue-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 24px;
+}
+.revenue-card {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.revenue-card > strong {
+  font-size: 28px;
+  font-weight: 500;
+}
+.revenue-card > .muted {
+  font-size: 14px;
+}
+.revenue-breakdown {
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.revenue-breakdown > p {
+  margin-top: 20px;
+}
+.revenue-bar-row {
+  margin-top: 22px;
+}
+.revenue-bar-row > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 10px;
+}
+.revenue-track {
+  height: 9px;
+  background: var(--soft);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.revenue-track > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--rose);
+}
+.revenue-table-heading {
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.revenue-empty {
+  padding: 24px;
+}
+.revenue-details {
+  overflow: hidden;
+}
+.revenue-view .table-scroll {
+  overflow-x: auto;
+}
+.revenue-view table {
+  min-width: 550px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #f0e9e2;
+  --muted: #bfb1a5;
+  --rose: #d5a47f;
+  --border: #443b35;
+  --paper: #191716;
+  --surface: #24211f;
+  --soft: #382e27;
+}
+[data-theme="dark"]
+  :is(
+    .topbar,
+    .stat-card,
+    .panel,
+    .search,
+    dialog,
+    .toast,
+    .login-page,
+    .segmented .selected,
+    input,
+    select,
+    textarea
+  ) {
+  background: var(--surface);
+  color: var(--ink);
+}
+[data-theme="dark"] :is(input, select, textarea, .toast, .stat-card, td) {
+  border-color: var(--border);
+}
+[data-theme="dark"]
+  :is(
+    button:hover,
+    .nav-link:hover,
+    tbody tr:hover,
+    .segmented,
+    .quick-customer,
+    .form-error,
+    .welcome-card,
+    .login-art,
+    .stat-icon,
+    .nav-count,
+    .top-avatar,
+    .avatar,
+    .demo-label
+  ) {
+  background: var(--soft);
+}
+[data-theme="dark"]
+  :is(
+    .sidebar-label,
+    .nav-link,
+    .care-note,
+    .breadcrumb,
+    .today-label,
+    .stat-label,
+    .stat-label svg,
+    .stat-card small,
+    .welcome-card p,
+    .welcome-card h2,
+    .welcome-card button,
+    .login-art h1,
+    .login-art p,
+    .login-art > small,
+    .field > label,
+    th,
+    td small,
+    .table-foot,
+    .main-footer,
+    .timezone,
+    .upcoming svg,
+    .demo-label,
+    .top-avatar,
+    .avatar
+  ) {
+  color: var(--muted);
+}
+[data-theme="dark"] :is(.nav-link.active, .stat-icon, .welcome-card button) {
+  color: var(--rose);
+}
+[data-theme="dark"] :is(th, .table-head) {
+  background: #2d2824;
+}
+[data-theme="dark"] :is(input::placeholder, textarea::placeholder) {
+  color: #ac9b8c;
+}
+[data-theme="dark"] :is(.primary, .is-today .day-label strong) {
+  color: #211a14;
+}
+[data-theme="dark"] .primary:hover {
+  background: #e4b996;
+}
+[data-theme="dark"] .welcome-card button {
+  background: var(--surface);
+}
+[data-theme="dark"] .badge {
+  background: #38322c;
+  color: #d2c1ae;
+}
+[data-theme="dark"] :is(.badge.confirmed, .calendar-event) {
+  background: #283342;
+  color: #b7cce9;
+}
+[data-theme="dark"] :is(.badge.completed, .event-completed) {
+  background: #29382c;
+  color: #b4d7b0;
+}
+[data-theme="dark"] :is(.badge.pending, .event-pending) {
+  background: #3c3422;
+  color: #e8d18e;
+}
+[data-theme="dark"] :is(.badge.arrived, .event-arrived) {
+  background: #362b40;
+  color: #d4bae7;
+}
+[data-theme="dark"] .badge.in-progress {
+  background: #233a38;
+  color: #9dd6d1;
+}
+[data-theme="dark"]
+  :is(.badge.cancelled, .badge.no-show, .event-cancelled, .event-no-show) {
+  background: #402b29;
+  color: #e3b0a9;
+}
+[data-theme="dark"] :is(.error, .danger-text) {
+  color: #f0aaa0;
+}
+[data-theme="dark"] .loading .skeleton {
+  background: linear-gradient(100deg, #282320 20%, #38312b 40%, #282320 60%);
+  background-size: 200% 100%;
+}
+@media (max-width: 850px) {
+  .revenue-cards {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .theme-toggle span {
+    display: none;
+  }
+  .topbar-right {
+    gap: 8px;
+  }
+  .revenue-card {
+    padding: 20px;
+  }
+}
+.revenue-time-chart {
+  margin-bottom: 24px;
+}
+.revenue-time-chart h2 + p {
+  margin-top: 9px;
+  font-size: 14px;
+}
+.income-chart-scroll {
+  overflow-x: auto;
+  padding: 30px 24px 10px;
+}
+.income-chart {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+  align-items: flex-end;
+}
+.income-chart.monthly {
+  min-width: 850px;
+  gap: 9px;
+}
+.income-column {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+.income-bar-space {
+  height: 190px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: 1px solid var(--border);
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0,
+    transparent 46px,
+    var(--border) 47px,
+    transparent 48px
+  );
+}
+.income-bar {
+  position: relative;
+  width: 70%;
+  background: var(--rose);
+  border-radius: 5px 5px 0 0;
+}
+.income-bar:hover,
+.income-bar:focus-visible {
+  filter: brightness(1.15);
+  outline: 2px solid var(--rose);
+  outline-offset: 3px;
+}
+.income-tooltip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 6px;
+  white-space: nowrap;
+  font-size: 12px;
+  z-index: 2;
+}
+.income-bar:hover .income-tooltip,
+.income-bar:focus-visible .income-tooltip {
+  display: block;
+}
+.income-axis {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+}
+.income-column > small {
+  display: block;
+  margin-top: 7px;
+  font-size: 12px;
+}
+.chart-help {
+  padding: 12px 24px 24px;
+  font-size: 13px;
 }

@@ -1,5 +1,5 @@
 import type { Data, Status } from "@/types";
-import { today, shiftDate, endTime } from "./utils";
+import { today, shiftDate, endTime } from "../../lib/utils";
 export function seed(): Data {
   const base = {
     created_at: new Date().toISOString(),

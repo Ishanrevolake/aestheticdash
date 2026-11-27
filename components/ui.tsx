@@ -138,7 +138,7 @@ export function Field({
       onInvalid={(e) =>
         setValidation((e.target as HTMLInputElement).validationMessage)
       }
-      onInput={() => setValidation("")}
+      onChange={() => setValidation("")}
     >
       <label htmlFor={id}>{label}</label>
       {cloneElement(children as ReactElement<Record<string, unknown>>, {

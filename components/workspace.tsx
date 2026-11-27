@@ -1,5 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
+import Image from "next/image";
+import ThemeToggle from "./theme-toggle";
+import Revenue from "./revenue";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -21,14 +24,15 @@ import {
   X,
   Flower2,
   SlidersHorizontal,
+  Banknote,
   Mail,
   Phone,
   MapPin,
   Pencil,
   Trash2,
 } from "lucide-react";
-import { getSupabase, configured, demo } from "@/lib/supabase";
-import { seed } from "@/lib/demo";
+import { getSupabase, configured } from "@/lib/supabase";
+import { isStaffRole, canViewRevenue } from "@/lib/access";
 import {
   today,
   dateLabel,
@@ -67,6 +71,7 @@ const nav = [
   ["Calendar", "/calendar", CalendarDays],
   ["Customers", "/customers", Users],
   ["Services", "/services", Sparkles],
+  ["Revenue", "/revenue", Banknote],
   ["Settings", "/settings", SettingsIcon],
 ] as const;
 const blank: Data = {
@@ -86,7 +91,7 @@ export default function Workspace() {
   const [data, setData] = useState<Data>(blank);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [user, setUser] = useState({ name: "Center Admin", role: "admin" });
+  const [user, setUser] = useState({ name: "", role: "" });
   const [mobile, setMobile] = useState(false);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [detail, setDetail] = useState<Appointment | null>(null);
@@ -106,12 +111,6 @@ export default function Workspace() {
   async function reload() {
     setLoadError("");
     try {
-      if (demo) {
-        const saved = localStorage.getItem("aurea-demo-v1");
-        setData(saved ? JSON.parse(saved) : seed());
-        setLoading(false);
-        return;
-      }
       if (!configured) {
         setLoading(false);
         return;
@@ -134,6 +133,8 @@ export default function Workspace() {
         throw new Error(
           "Your account needs a staff profile. Ask the center administrator to provision access.",
         );
+      if (!isStaffRole(profile.data.role))
+        throw new Error("Your account does not have an authorized staff role.");
       setUser({ name: profile.data.full_name, role: profile.data.role });
       const tables: Table[] = [
         "customers",
@@ -162,8 +163,13 @@ export default function Workspace() {
     }
   }
   useEffect(() => {
-    void reload();
+    localStorage.removeItem("aurea-demo-v1");
+    if (path !== "/login") void reload();
   }, []);
+  useEffect(() => {
+    if (path === "/revenue" && !loading && !canViewRevenue(user.role))
+      router.replace("/");
+  }, [path, loading, user.role, router]);
   useEffect(() => {
     setSearch("");
     setStatus("");
@@ -193,7 +199,7 @@ export default function Workspace() {
         "This time overlaps another appointment. Choose a different start time.",
       );
     let saved = record;
-    if (!demo) {
+    {
       const db = getSupabase();
       const result = id
         ? await db.from(table).update(values).eq("id", id).select().single()
@@ -214,14 +220,12 @@ export default function Workspace() {
           ? list.map((r) => (r.id === id ? { ...r, ...saved } : r))
           : [...list, saved],
       };
-      if (demo) localStorage.setItem("aurea-demo-v1", JSON.stringify(next));
       return next;
     });
     return saved.id;
   }
   async function remove(table: Table, id: string) {
     if (
-      demo &&
       table !== "appointments" &&
       data.appointments.some(
         (a) => (table === "customers" ? a.customer_id : a.service_id) === id,
@@ -230,7 +234,7 @@ export default function Workspace() {
       throw new Error(
         "This record has appointment history. Keep it for your records; services can be deactivated.",
       );
-    if (!demo) {
+    {
       const { error } = await getSupabase().from(table).delete().eq("id", id);
       if (error)
         throw new Error(
@@ -241,7 +245,6 @@ export default function Workspace() {
     }
     setData((p) => {
       const next = { ...p, [table]: p[table].filter((r) => r.id !== id) };
-      if (demo) localStorage.setItem("aurea-demo-v1", JSON.stringify(next));
       return next;
     });
     notify("Record deleted successfully.");
@@ -357,7 +360,7 @@ export default function Workspace() {
     );
   }
   if (path === "/login") return <Login />;
-  if (!configured && !demo)
+  if (!configured)
     return (
       <div className="setup">
         <Flower2 size={44} />
@@ -366,8 +369,7 @@ export default function Workspace() {
         <p>
           Copy <code>.env.local.example</code> to <code>.env.local</code>, add
           your project URL and publishable key, run the database migration, and
-          restart the app. For a local preview, set{" "}
-          <code>NEXT_PUBLIC_DEMO_MODE=true</code>.
+          restart the app.
         </p>
       </div>
     );
@@ -375,28 +377,39 @@ export default function Workspace() {
     <div className="app-shell">
       <aside className={mobile ? "sidebar open" : "sidebar"}>
         <Link className="brand" href="/">
-          <Flower2 strokeWidth={1.2} size={37} />
+          <Image
+            className="brand-logo"
+            src="/vinu-logo.jpg"
+            alt="Vinu Aesthetic Center logo"
+            width={52}
+            height={52}
+            preload
+          />
           <div>
             VINU<span>AESTHETIC CENTER</span>
           </div>
         </Link>
         <div className="sidebar-label">WORKSPACE</div>
         <nav>
-          {nav.map(([label, href, Icon]) => (
-            <Link
-              className={
-                activeNav?.[0] === label ? "nav-link active" : "nav-link"
-              }
-              key={href}
-              href={href}
-            >
-              <Icon size={19} />
-              {label}
-              {label === "Appointments" && (
-                <span className="nav-count">{todays.length}</span>
-              )}
-            </Link>
-          ))}
+          {nav
+            .filter(
+              ([label]) => label !== "Revenue" || canViewRevenue(user.role),
+            )
+            .map(([label, href, Icon]) => (
+              <Link
+                className={
+                  activeNav?.[0] === label ? "nav-link active" : "nav-link"
+                }
+                key={href}
+                href={href}
+              >
+                <Icon size={19} />
+                {label}
+                {label === "Appointments" && (
+                  <span className="nav-count">{todays.length}</span>
+                )}
+              </Link>
+            ))}
         </nav>
         <div className="sidebar-bottom">
           <div className="care-note">
@@ -411,14 +424,20 @@ export default function Workspace() {
             <span className="avatar">{initials(user.name)}</span>
             <div>
               <strong>{user.name}</strong>
-              <small>Administrator</small>
+              <small>
+                {user.role === "admin"
+                  ? "Admin"
+                  : user.role === "receptionist"
+                    ? "Receptionist"
+                    : "Staff"}
+              </small>
             </div>
             <button
               className="icon-button"
               title="Log out"
               aria-label="Log out"
               onClick={async () => {
-                if (!demo) {
+                {
                   const { error } = await getSupabase().auth.signOut();
                   if (error) {
                     notify(error.message);
@@ -451,7 +470,7 @@ export default function Workspace() {
             <strong>{activeNav?.[0] || "Customer profile"}</strong>
           </div>
           <div className="topbar-right">
-            {demo && <span className="demo-label">Demo workspace</span>}
+            <ThemeToggle />
             <span className="today-label">
               <CalendarDays size={15} />
               {dateLabel(today())}
@@ -500,10 +519,12 @@ export default function Workspace() {
                             ? "Personal connections. Exceptional care."
                             : path === "/services"
                               ? "Curate the treatments your customers love."
-                              : "The details that make your center yours."}
+                              : path === "/revenue"
+                                ? "Your income, clearly organized."
+                                : "The details that make your center yours."}
                   </p>
                 </div>
-                {path !== "/settings" && (
+                {path !== "/settings" && path !== "/revenue" && (
                   <button
                     className="primary"
                     onClick={() =>
@@ -523,6 +544,9 @@ export default function Workspace() {
                   </button>
                 )}
               </div>
+              {path === "/revenue" && canViewRevenue(user.role) && (
+                <Revenue data={data} />
+              )}
               {path === "/" && (
                 <>
                   <div className="stats">
@@ -1057,7 +1081,7 @@ export default function Workspace() {
                       }
                     }}
                   >
-                    <fieldset disabled={user.role !== "admin" || busy}>
+                    <fieldset disabled={!isStaffRole(user.role) || busy}>
                       <Field label="Business name *">
                         <input
                           name="business_name"
@@ -1109,6 +1133,13 @@ export default function Workspace() {
           )}
           <footer className="main-footer">
             <span>
+              <Image
+                className="footer-logo"
+                src="/vinu-logo.jpg"
+                alt="Vinu logo"
+                width={28}
+                height={28}
+              />{" "}
               VINU <span className="muted">/</span> A considered space for
               exceptional care.
             </span>
@@ -1383,14 +1414,20 @@ function Calendar({
   );
 }
 function Login() {
-  const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   return (
     <div className="login-page">
       <div className="login-art">
         <div className="brand">
-          <Flower2 size={38} />
+          <Image
+            className="brand-logo"
+            src="/vinu-logo.jpg"
+            alt="Vinu Aesthetic Center logo"
+            width={72}
+            height={72}
+            preload
+          />
           <div>
             VINU<span>AESTHETIC CENTER</span>
           </div>
@@ -1413,6 +1450,14 @@ function Login() {
         <small>A considered space for exceptional care.</small>
       </div>
       <div className="login-form">
+        <ThemeToggle />
+        <Image
+          className="brand-logo login-mobile-logo"
+          src="/vinu-logo.jpg"
+          alt="Vinu Aesthetic Center logo"
+          width={80}
+          height={80}
+        />
         <span className="eyebrow">WELCOME TO YOUR WORKSPACE</span>
         <h1>Welcome back.</h1>
         <p className="muted">Sign in to take care of the day ahead.</p>
@@ -1428,6 +1473,23 @@ function Login() {
                 password: String(v.get("password")),
               });
               if (error) throw error;
+              const { data: authData, error: authError } =
+                await getSupabase().auth.getUser();
+              if (authError || !authData.user)
+                throw new Error(
+                  "Unable to verify your account. Please sign in again.",
+                );
+              const { data: profile, error: profileError } = await getSupabase()
+                .from("profiles")
+                .select("role")
+                .eq("id", authData.user.id)
+                .single();
+              if (profileError || !isStaffRole(profile?.role)) {
+                await getSupabase().auth.signOut();
+                throw new Error(
+                  "Your account needs an Admin or Receptionist profile. Contact your administrator.",
+                );
+              }
               window.location.assign("/");
             } catch (e) {
               setError((e as Error).message);
@@ -1467,10 +1529,11 @@ function Login() {
             <ArrowRight size={17} />
           </button>
         </form>
-        {demo && (
-          <button className="demo-button" onClick={() => router.push("/")}>
-            Explore demo workspace <ArrowUpRight size={16} />
-          </button>
+        {!configured && (
+          <p className="error" role="status">
+            Supabase is not connected yet. Add the project URL and publishable
+            key to .env.local, then restart the app to sign in.
+          </p>
         )}
         <p className="tiny muted">
           Staff access only. Contact your administrator for account assistance.
