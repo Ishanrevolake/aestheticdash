@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import ThemeToggle from "./theme-toggle";
 import Revenue from "./revenue";
-import Link from "next/link";
+import Link from "./navigation-link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,

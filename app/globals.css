@@ -1,4 +1,56 @@
 @import "tailwindcss";
+.navigation-progress {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  cursor: progress;
+}
+.navigation-progress-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 35%;
+  height: 3px;
+  background: var(--rose);
+  box-shadow: 0 0 10px var(--rose);
+  animation: navigation-travel 1.2s ease-in-out infinite;
+}
+.navigation-progress-label {
+  position: absolute;
+  top: 18px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 4px 18px #0000000d;
+}
+.navigation-spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--border);
+  border-top-color: var(--rose);
+  border-radius: 50%;
+  animation: navigation-spin 0.7s linear infinite;
+}
+@keyframes navigation-travel {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+@keyframes navigation-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navigation-progress-bar { width: 100%; animation: none; }
+  .navigation-spinner { animation: none; }
+}
 :root {
   --ink: #302e2d;
   --muted: #70655e;
@@ -137,6 +189,13 @@ small {
   flex-direction: column;
   padding: 37px 20px 0;
   z-index: 30;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.sidebar > * {
+  flex-shrink: 0;
 }
 .brand {
   display: flex;
