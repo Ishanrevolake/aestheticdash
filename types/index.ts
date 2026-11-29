@@ -29,14 +29,28 @@ export interface Service extends RecordBase {
   price: number;
   is_active: boolean;
 }
+export interface Product extends RecordBase {
+  name: string;
+  price: number;
+  is_active: boolean;
+}
 export interface Appointment extends RecordBase {
-  customer_id: string;
-  service_id: string;
+  customer_id: string | null;
+  service_id: string | null;
+  items?: AppointmentItem[];
   appointment_date: string;
   start_time: string;
   end_time: string;
   status: Status;
   notes: string;
+}
+export interface AppointmentItem {
+  kind: "treatment" | "product";
+  service_id: string | null;
+  name: string;
+  quantity: number;
+  unit_price: number;
+  duration_minutes: number;
 }
 export interface Settings extends RecordBase {
   business_name: string;
@@ -45,6 +59,7 @@ export interface Settings extends RecordBase {
   address: string;
 }
 export interface Data {
+  products: Product[];
   customers: Customer[];
   services: Service[];
   appointments: Appointment[];

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import ThemeToggle from "./theme-toggle";
 import Revenue from "./revenue";
+import Products from "./products";
 import Link from "./navigation-link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -66,18 +67,25 @@ import {
   ServiceForm,
   type Values,
 } from "./forms";
+import {
+  appointmentItems,
+  itemsLabel,
+  itemsTotal,
+} from "@/lib/appointment-items";
 const nav = [
   ["Dashboard", "/", LayoutDashboard],
-  ["Appointments", "/appointments", CalendarCheck],
+  ["Appointments & Sales", "/appointments", CalendarCheck],
   ["Calendar", "/calendar", CalendarDays],
   ["Customers", "/customers", Users],
   ["Services", "/services", Sparkles],
+  ["Products", "/products", Banknote],
   ["Revenue", "/revenue", Banknote],
   ["Settings", "/settings", SettingsIcon],
 ] as const;
 const blank: Data = {
   customers: [],
   services: [],
+  products: [],
   appointments: [],
   business_settings: [],
 };
@@ -105,6 +113,7 @@ export default function Workspace() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [serviceFilter, setServiceFilter] = useState("");
+  const [visitFilter, setVisitFilter] = useState("");
   const [dateFilter, setDateFilter] = useState("");
   const [calendarDate, setCalendarDate] = useState(today());
   const [view, setView] = useState("Week");
@@ -140,6 +149,7 @@ export default function Workspace() {
       const tables: Table[] = [
         "customers",
         "services",
+        "products",
         "appointments",
         "business_settings",
       ];
@@ -175,6 +185,7 @@ export default function Workspace() {
     setSearch("");
     setStatus("");
     setServiceFilter("");
+    setVisitFilter("");
     setDateFilter("");
     setMobile(false);
   }, [path]);
@@ -234,8 +245,12 @@ export default function Workspace() {
   async function remove(table: Table, id: string) {
     if (
       table !== "appointments" &&
-      data.appointments.some(
-        (a) => (table === "customers" ? a.customer_id : a.service_id) === id,
+      data.appointments.some((a) =>
+        table === "customers"
+          ? a.customer_id === id
+          : appointmentItems(a, data.services).some(
+              (item) => item.service_id === id,
+            ),
       )
     )
       throw new Error(
@@ -267,8 +282,9 @@ export default function Workspace() {
   function newAppointment(customerId?: string) {
     setEditor({ table: "appointments", customerId });
   }
-  const customer = (id: string) => data.customers.find((c) => c.id === id);
-  const service = (id: string) => data.services.find((s) => s.id === id);
+  const customer = (id: string | null) =>
+    data.customers.find((c) => c.id === id);
+  const service = (id: string | null) => data.services.find((s) => s.id === id);
   const appointments = [...data.appointments].sort((a, b) =>
     (a.appointment_date + a.start_time).localeCompare(
       b.appointment_date + b.start_time,
@@ -282,11 +298,16 @@ export default function Workspace() {
   );
   const filtered = appointments.filter(
     (a) =>
+      (!visitFilter ||
+        (visitFilter === "sale" ? !a.service_id : !!a.service_id)) &&
       (!dateFilter || a.appointment_date === dateFilter) &&
       (!status || a.status === status) &&
-      (!serviceFilter || a.service_id === serviceFilter) &&
+      (!serviceFilter ||
+        appointmentItems(a, data.services).some(
+          (item) => item.service_id === serviceFilter,
+        )) &&
       (!search ||
-        `${customer(a.customer_id)?.full_name} ${customer(a.customer_id)?.phone}`
+        `${customer(a.customer_id)?.full_name || "Walk-in customer"} ${customer(a.customer_id)?.phone}`
           .toLowerCase()
           .includes(search.toLowerCase())),
   );
@@ -305,7 +326,7 @@ export default function Workspace() {
             <tr>
               <th>{showDate ? "Date & time" : "Time"}</th>
               <th>Customer</th>
-              <th>Service</th>
+              <th>Treatments / Products</th>
               <th>Duration</th>
               <th>Status</th>
               <th />
@@ -328,12 +349,21 @@ export default function Workspace() {
                       {initials(customer(a.customer_id)?.full_name || "?")}
                     </span>
                     <div>
-                      <strong>{customer(a.customer_id)?.full_name}</strong>
+                      <strong>
+                        {customer(a.customer_id)?.full_name ||
+                          "Walk-in customer"}
+                      </strong>
                       <small>{customer(a.customer_id)?.phone}</small>
                     </div>
                   </div>
                 </td>
-                <td>{service(a.service_id)?.name}</td>
+                <td>
+                  {itemsLabel(appointmentItems(a, data.services))}
+                  <small>
+                    {a.service_id ? "Treatment" : "Product sale"} /{" "}
+                    {money(itemsTotal(appointmentItems(a, data.services)))}
+                  </small>
+                </td>
                 <td className="muted">
                   {Math.round(
                     (new Date(`2000-01-01T${a.end_time}`).getTime() -
@@ -412,7 +442,7 @@ export default function Workspace() {
               >
                 <Icon size={19} />
                 {label}
-                {label === "Appointments" && (
+                {label === "Appointments & Sales" && (
                   <span className="nav-count">{todays.length}</span>
                 )}
               </Link>
@@ -531,26 +561,34 @@ export default function Workspace() {
                                 : "The details that make your center yours."}
                   </p>
                 </div>
-                {path !== "/settings" && path !== "/revenue" && (
-                  <button
-                    className="primary"
-                    onClick={() =>
-                      path === "/customers"
-                        ? setEditor({ table: "customers" })
+                {path !== "/settings" &&
+                  path !== "/revenue" &&
+                  path !== "/products" && (
+                    <button
+                      className="primary"
+                      onClick={() =>
+                        path === "/customers"
+                          ? setEditor({ table: "customers" })
+                          : path === "/services"
+                            ? setEditor({ table: "services" })
+                            : newAppointment(selectedCustomer?.id)
+                      }
+                    >
+                      <Plus size={17} />
+                      {path === "/customers"
+                        ? "Add Customer"
                         : path === "/services"
-                          ? setEditor({ table: "services" })
-                          : newAppointment(selectedCustomer?.id)
-                    }
-                  >
-                    <Plus size={17} />
-                    {path === "/customers"
-                      ? "Add Customer"
-                      : path === "/services"
-                        ? "Add Service"
-                        : "New Appointment"}
-                  </button>
-                )}
+                          ? "Add Service"
+                          : "New Appointment / Sale"}
+                    </button>
+                  )}
               </div>
+              {path === "/products" && (
+                <Products
+                  products={data.products}
+                  save={(values, id) => save("products", values, id)}
+                />
+              )}
               {path === "/revenue" && canViewRevenue(user.role) && (
                 <Revenue data={data} />
               )}
@@ -689,9 +727,12 @@ export default function Workspace() {
                             </span>
                             <span>
                               <strong>
-                                {customer(a.customer_id)?.full_name}
+                                {customer(a.customer_id)?.full_name ||
+                                  "Walk-in customer"}
                               </strong>
-                              <small>{service(a.service_id)?.name}</small>
+                              <small>
+                                {itemsLabel(appointmentItems(a, data.services))}
+                              </small>
                             </span>
                             <ChevronRight size={15} />
                           </button>
@@ -732,6 +773,15 @@ export default function Workspace() {
                       ))}
                     </select>
                     <select
+                      aria-label="Filter by visit type"
+                      value={visitFilter}
+                      onChange={(e) => setVisitFilter(e.target.value)}
+                    >
+                      <option value="">All visits</option>
+                      <option value="treatment">Treatments</option>
+                      <option value="sale">Product sales</option>
+                    </select>
+                    <select
                       aria-label="Filter by service"
                       value={serviceFilter}
                       onChange={(e) => setServiceFilter(e.target.value)}
@@ -751,6 +801,7 @@ export default function Workspace() {
                         setDateFilter("");
                         setStatus("");
                         setServiceFilter("");
+                        setVisitFilter("");
                       }}
                     >
                       <SlidersHorizontal size={18} />
@@ -818,7 +869,7 @@ export default function Workspace() {
                   <Calendar
                     date={calendarDate}
                     view={view}
-                    appointments={appointments}
+                    appointments={appointments.filter((a) => !!a.service_id)}
                     customer={(id) => customer(id)?.full_name || ""}
                     service={(id) => service(id)?.name || ""}
                     onSelect={setDetail}
@@ -1223,10 +1274,17 @@ export default function Workspace() {
             </span>
             <div>
               <Link
-                href={`/customers/${detail.customer_id}`}
+                href={
+                  detail.customer_id
+                    ? `/customers/${detail.customer_id}`
+                    : "/appointments"
+                }
                 onClick={() => setDetail(null)}
               >
-                <h2>{customer(detail.customer_id)?.full_name}</h2>
+                <h2>
+                  {customer(detail.customer_id)?.full_name ||
+                    "Walk-in customer"}
+                </h2>
               </Link>
               <p>{customer(detail.customer_id)?.phone}</p>
             </div>
@@ -1234,8 +1292,10 @@ export default function Workspace() {
           </div>
           <div className="detail-grid">
             <div>
-              <small>Service</small>
-              <strong>{service(detail.service_id)?.name}</strong>
+              <small>Treatments / Products</small>
+              <strong>
+                {itemsLabel(appointmentItems(detail, data.services))}
+              </strong>
             </div>
             <div>
               <small>Date</small>
@@ -1252,6 +1312,37 @@ export default function Workspace() {
               <strong>{detail.notes || "No notes added"}</strong>
             </div>
           </div>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Quantity</th>
+                  <th>Unit price</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {appointmentItems(detail, data.services).map((item, i) => (
+                  <tr key={i}>
+                    <td>
+                      {item.name}
+                      <small>{item.kind}</small>
+                    </td>
+                    <td>{item.quantity}</td>
+                    <td>{money(item.unit_price)}</td>
+                    <td>{money(itemsTotal([item]))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p>
+            <strong>
+              Total:{" "}
+              {money(itemsTotal(appointmentItems(detail, data.services)))}
+            </strong>
+          </p>
           <p className="muted tiny">
             Created{" "}
             {new Date(detail.created_at).toLocaleString("en-GB", {
@@ -1363,8 +1454,8 @@ function Calendar({
   date: string;
   view: string;
   appointments: Appointment[];
-  customer: (id: string) => string;
-  service: (id: string) => string;
+  customer: (id: string | null) => string;
+  service: (id: string | null) => string;
   onSelect: (a: Appointment) => void;
 }) {
   const weekday = (new Date(date + "T12:00:00Z").getUTCDay() + 6) % 7;
@@ -1407,7 +1498,11 @@ function Calendar({
                 >
                   <small>{timeLabel(a.start_time)}</small>
                   <strong>{customer(a.customer_id)}</strong>
-                  <span>{service(a.service_id)}</span>
+                  <span>
+                    {a.items?.length
+                      ? itemsLabel(a.items)
+                      : service(a.service_id)}
+                  </span>
                   <small>{a.status}</small>
                 </button>
               ))}

@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Data } from "@/types";
 import { revenueReport, type RevenuePeriod } from "@/lib/revenue";
 import { today, money, dateLabel } from "@/lib/utils";
+import { appointmentItems, itemsTotal } from "@/lib/appointment-items";
 import { Field } from "./ui";
 import RevenueChart from "./revenue-chart";
 
@@ -14,7 +15,11 @@ export default function Revenue({ data }: { data: Data }) {
   const report = revenueReport(data, date, period);
   const buckets = new Map<string, number>();
   for (const row of report.rows)
-    buckets.set(row.service, (buckets.get(row.service) || 0) + row.amount);
+    for (const item of appointmentItems(row, data.services))
+      buckets.set(
+        item.name,
+        (buckets.get(item.name) || 0) + itemsTotal([item]),
+      );
   const max = Math.max(1, ...buckets.values());
   return (
     <div className="revenue-view">
@@ -67,9 +72,9 @@ export default function Revenue({ data }: { data: Data }) {
         </p>
       )}
       <p className="muted revenue-note">
-        Completed appointments valued at current service prices. These are
-        service revenue estimates, not recorded payments. Weeks run
-        Monday–Sunday; dates use Asia/Colombo.
+        Completed visits use their saved treatment and product prices. These
+        totals are not recorded payments. Older visits without saved items use
+        current service prices. Weeks run Monday?Sunday; dates use Asia/Colombo.
       </p>
       <div className="revenue-cards">
         {(["Daily", "Weekly", "Monthly"] as const).map((p) => {
@@ -84,9 +89,7 @@ export default function Revenue({ data }: { data: Data }) {
                 {dateLabel(r.start)}
                 {r.start !== r.end && ` – ${dateLabel(r.end)}`}
               </span>
-              <small className="muted">
-                {r.rows.length} completed appointments
-              </small>
+              <small className="muted">{r.rows.length} completed visits</small>
             </section>
           );
         })}
@@ -94,7 +97,7 @@ export default function Revenue({ data }: { data: Data }) {
       <RevenueChart data={data} date={date} period="Weekly" />
       <RevenueChart data={data} date={date} period="Monthly" />
       <section className="panel revenue-breakdown">
-        <h2>{period} revenue by service</h2>
+        <h2>{period} revenue by visit items</h2>
         {buckets.size ? (
           [...buckets]
             .sort((a, b) => b[1] - a[1])
@@ -110,12 +113,12 @@ export default function Revenue({ data }: { data: Data }) {
               </div>
             ))
         ) : (
-          <p className="muted">No completed appointments in this period.</p>
+          <p className="muted">No completed visits in this period.</p>
         )}
       </section>
       <section className="panel revenue-details">
         <div className="revenue-table-heading">
-          <h2>Completed appointments</h2>
+          <h2>Completed visits</h2>
           <strong>{money(report.total)}</strong>
         </div>
         <div className="table-scroll">
@@ -134,7 +137,7 @@ export default function Revenue({ data }: { data: Data }) {
                   <td>{dateLabel(row.appointment_date)}</td>
                   <td>
                     {data.customers.find((c) => c.id === row.customer_id)
-                      ?.full_name || "Unavailable customer"}
+                      ?.full_name || "Walk-in customer"}
                   </td>
                   <td>{row.service}</td>
                   <td>{money(row.amount)}</td>

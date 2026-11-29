@@ -77,6 +77,7 @@ export function seed(): Data {
     };
   });
   return {
+    products: [],
     customers,
     services,
     appointments,

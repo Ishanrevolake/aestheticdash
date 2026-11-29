@@ -1,4 +1,5 @@
 import type { Data } from "@/types";
+import { appointmentItems, itemsLabel, itemsTotal } from "./appointment-items";
 import { shiftDate } from "./utils";
 
 export type RevenuePeriod = "Daily" | "Weekly" | "Monthly";
@@ -44,11 +45,11 @@ export function revenueReport(data: Data, date: string, period: RevenuePeriod) {
         a.appointment_date <= end,
     )
     .map((a) => {
-      const service = data.services.find((s) => s.id === a.service_id);
+      const items = appointmentItems(a, data.services);
       return {
         ...a,
-        service: service?.name || "Unavailable service",
-        amount: service ? Number(service.price) : 0,
+        service: itemsLabel(items) || "Unavailable service",
+        amount: itemsTotal(items),
       };
     })
     .sort(

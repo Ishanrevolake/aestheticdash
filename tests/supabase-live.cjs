@@ -122,6 +122,8 @@ async function apiChecks(account) {
     const booking = {
       customer_id: customer.id,
       service_id: service.id,
+      items: [{ kind: "treatment", service_id: service.id, name: service.name,
+        quantity: 1, unit_price: Number(service.price), duration_minutes: service.duration_minutes }],
       appointment_date: date,
       start_time: "09:00",
       end_time: "09:01",

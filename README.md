@@ -4,7 +4,7 @@ Staff management app built with Next.js and Supabase. Business timezone: Asia/Co
 
 ## Connect Supabase
 
-1. Create a Supabase project. In its SQL Editor run `supabase/migrations/001_initial.sql` once for a new database, then `supabase/migrations/002_staff_roles.sql`. Then run `supabase/migrations/003_service_duration.sql`. For existing databases, run only migrations you have not applied. These migrations do not create sample customers, services or appointments.
+1. Create a Supabase project. In its SQL Editor run `supabase/migrations/001_initial.sql` once for a new database, then `supabase/migrations/002_staff_roles.sql`. Then run `supabase/migrations/003_service_duration.sql` and `supabase/migrations/004_appointment_items.sql`. For existing databases, run only migrations you have not applied. These migrations do not create sample customers, services or appointments.
 2. In Supabase Authentication settings, disable public signups. Set the Site URL to `http://localhost:3000` for local testing.
 3. Under Authentication > Users > Add user, create two confirmed email/password accounts: one Admin and one Receptionist. Use your own emails and passwords.
 4. Open `supabase/provision-staff.sql`, replace the two example email addresses and names with those accounts, then run the script in the SQL Editor. Roles come from the profiles table; users cannot assign or edit their own roles. To change a role later, update it through trusted SQL.
@@ -34,7 +34,7 @@ Revenue is hidden from Receptionist navigation and blocked at its direct URL by 
 
 The application no longer has demo mode or browser-based business storage. The legacy demo storage key is cleared on the next app visit. Only automated tests use isolated synthetic fixtures. The SQL migrations insert one real business settings row, with no customers, treatments or bookings. No remote data has been deleted; no Supabase project is connected yet.
 
-Revenue estimates use completed appointments at current service prices, not tracked payments. Weeks run Monday-Sunday. Existing appointment history restricts customer/service deletion; deactivate services instead. One appointment at a time is enforced in the UI and by a PostgreSQL exclusion constraint.
+Revenue totals use completed visits at saved line-item prices, not tracked payments. Migration 004 snapshots existing bookings at current service prices because historical selling prices were not recorded. Weeks run Monday-Sunday. Existing appointment history restricts customer/service deletion; deactivate services instead. One appointment at a time is enforced in the UI and by a PostgreSQL exclusion constraint.
 
 ## Test after connecting
 
@@ -49,3 +49,10 @@ Run `npm run typecheck`, `npm test`, and `npm run build` for local checks. Befor
 The integration follows Supabase's [SSR guidance](https://supabase.com/docs/guides/auth/server-side/creating-a-client) and [RLS guidance](https://supabase.com/docs/guides/database/postgres/row-level-security).
 
 Service duration changes update today?s and future Pending/Confirmed bookings in the same database transaction. Overlaps or midnight crossings reject the entire change. Past and terminal bookings keep their scheduled duration. Apply migration 003 to enable this behavior; existing bookings are reconciled when their service duration next changes. Category is no longer used in the app; the legacy database column is retained to preserve existing data.
+
+
+## Treatments and product sales
+
+Apply migration 004 before using the updated appointment form. Each visit supports multiple treatments and products, editable unit prices, and whole quantities. Products are entered by name per sale; there is no inventory catalog or stock tracking. Product-only visits support an unnamed walk-in customer and default to Completed. Treatment visits require a customer. Treatment durations add together; product-only sales reserve no calendar time. The list includes both types and supports a visit-type filter. Editing or cancelling a visit preserves its saved prices. Service duration changes continue to update upcoming Pending/Confirmed visits, including visits with multiple treatments, atomically.
+
+Apply `supabase/migrations/005_products.sql` after migration 004 to enable the Products catalog. Existing sold product names seed the catalog with their most recently recorded prices. Products can be edited or deactivated; existing visit items retain their saved names and prices.

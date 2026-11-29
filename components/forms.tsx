@@ -6,9 +6,16 @@ import {
   type Data,
   type Customer,
   type Service,
+  type Product,
   type Appointment,
+  type AppointmentItem,
 } from "@/types";
 import { endTime, money, today, timeLabel } from "@/lib/utils";
+import {
+  appointmentItems,
+  itemsTotal,
+  itemsDuration,
+} from "@/lib/appointment-items";
 export type Values = Record<string, unknown>;
 type Props<T> = {
   initial?: T;
@@ -193,7 +200,16 @@ export function AppointmentForm(
 ) {
   const f = useForm(props),
     v = props.initial;
-  const [service, setService] = useState(v?.service_id || "");
+  const [items, setItems] = useState<AppointmentItem[]>(
+    v ? appointmentItems(v, props.data.services) : [],
+  );
+  const [visitStatus, setVisitStatus] = useState(v?.status || "Confirmed");
+  const [productOnly, setProductOnly] = useState(!!v && !v.service_id);
+  function updateItem(index: number, patch: Partial<AppointmentItem>) {
+    setItems((current) =>
+      current.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+    );
+  }
   const [time, setTime] = useState(v?.start_time.slice(0, 5) || "09:00");
   const [customer, setCustomer] = useState(
     v?.customer_id || props.customerId || "",
@@ -201,41 +217,42 @@ export function AppointmentForm(
   const [quick, setQuick] = useState(false);
   const [quickName, setQuickName] = useState("");
   const [quickPhone, setQuickPhone] = useState("");
-  const s = props.data.services.find((s) => s.id === service);
-  const keepExistingEnd =
-    v && service === v.service_id && time === v.start_time.slice(0, 5);
+  const duration = itemsDuration(items);
   let end = "";
   try {
-    end = keepExistingEnd
-      ? v.end_time.slice(0, 5)
-      : s
-        ? endTime(time, s.duration_minutes)
-        : "";
+    end = endTime(time, duration);
   } catch {}
   return (
     <form
       onSubmit={(e) =>
-        f.submit(e, (x) => ({
-          ...x,
-          customer_id: customer,
-          service_id: service,
-          start_time: time,
-          end_time: keepExistingEnd
-            ? v.end_time.slice(0, 5)
-            : s
-              ? endTime(time, s.duration_minutes)
-              : "",
-        }))
+        f.submit(e, (x) => {
+          if (!items.length)
+            throw new Error("Add at least one treatment or product.");
+          if (!productOnly && !items.some((item) => item.kind === "treatment"))
+            throw new Error("Add a treatment or choose Product sale only.");
+          return {
+            ...x,
+            customer_id: customer || null,
+            service_id:
+              items.find((item) => item.kind === "treatment")?.service_id ||
+              null,
+            items,
+            start_time: time,
+            end_time: endTime(time, duration),
+          };
+        })
       }
     >
-      <Field label="Customer *">
+      <Field label={productOnly ? "Customer" : "Customer *"}>
         <select
           name="customer_id"
-          required
+          required={!productOnly}
           value={customer}
           onChange={(e) => setCustomer(e.target.value)}
         >
-          <option value="">Select a customer</option>
+          <option value="">
+            {productOnly ? "Walk-in customer" : "Select a customer"}
+          </option>
           {props.data.customers.map((c) => (
             <option key={c.id} value={c.id}>
               {c.full_name} · {c.phone}
@@ -288,32 +305,170 @@ export function AppointmentForm(
           </button>
         </div>
       )}
-      <Field label="Service *">
+      <Field label="Visit type">
         <select
-          name="service_id"
-          required
-          value={service}
-          onChange={(e) => setService(e.target.value)}
+          value={productOnly ? "sale" : "treatment"}
+          onChange={(e) => {
+            const sale = e.target.value === "sale";
+            setProductOnly(sale);
+            if (!v) setVisitStatus(sale ? "Completed" : "Confirmed");
+            if (sale)
+              setItems((current) =>
+                current.filter((item) => item.kind === "product"),
+              );
+          }}
         >
-          <option value="">Select a treatment</option>
-          {props.data.services
-            .filter((s) => s.is_active || s.id === v?.service_id)
-            .map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
+          <option value="treatment">
+            Treatment appointment with optional products
+          </option>
+          <option value="sale">Product sale only</option>
         </select>
       </Field>
-      {s && (
-        <div className="service-summary">
-          <span>{s.duration_minutes} minutes</span>
-          <strong>{money(s.price)}</strong>
+      {(["treatment", "product"] as const)
+        .filter((kind) => !productOnly || kind === "product")
+        .map((kind) => (
+          <section className="visit-section" key={kind}>
+            <div className="visit-section-heading">
+              <h3>{kind === "treatment" ? "Treatments" : "Products"}</h3>
+              <span>
+                {items.filter((item) => item.kind === kind).length} added
+              </span>
+            </div>
+            <Field
+              label={kind === "treatment" ? "Add a treatment" : "Add a product"}
+            >
+              <select
+                value=""
+                onChange={(e) => {
+                  const selected = (
+                    kind === "treatment"
+                      ? props.data.services
+                      : props.data.products
+                  ).find((entry) => entry.id === e.target.value);
+                  if (!selected) return;
+                  setItems((current) => [
+                    ...current,
+                    {
+                      kind,
+                      service_id: kind === "treatment" ? selected.id : null,
+                      name: selected.name,
+                      quantity: 1,
+                      unit_price: Number(selected.price),
+                      duration_minutes:
+                        "duration_minutes" in selected
+                          ? Number(selected.duration_minutes)
+                          : 0,
+                    },
+                  ]);
+                }}
+              >
+                <option value="">
+                  {kind === "treatment" ? "Select treatment" : "Select product"}
+                </option>
+                {(kind === "treatment"
+                  ? props.data.services
+                  : props.data.products
+                )
+                  .filter((entry) => entry.is_active)
+                  .map((entry) => (
+                    <option key={entry.id} value={entry.id}>
+                      {entry.name} - {money(entry.price)}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+            {kind === "product" &&
+              !props.data.products.some((p) => p.is_active) && (
+                <p className="muted">
+                  Add active products in the Products section first.
+                </p>
+              )}
+            {items.map((item, i) =>
+              item.kind !== kind ? null : (
+                <div className="visit-item" key={i}>
+                  <div className="visit-item-heading">
+                    <div>
+                      <strong>{item.name}</strong>
+                      {kind === "treatment" && (
+                        <small>
+                          {item.duration_minutes * item.quantity} minutes
+                        </small>
+                      )}
+                    </div>
+                    <button
+                      className="text-button"
+                      type="button"
+                      aria-label={`Remove ${item.name}`}
+                      onClick={() =>
+                        setItems((current) =>
+                          current.filter((_, index) => index !== i),
+                        )
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <div className="visit-item-fields">
+                    <Field label="Quantity">
+                      <input
+                        aria-label={`Item ${i + 1} quantity`}
+                        type="number"
+                        min="1"
+                        max="999"
+                        step="1"
+                        required
+                        value={item.quantity}
+                        onFocus={(e) => e.target.select()}
+                        onBlur={(e) => {
+                          e.target.value = String(item.quantity);
+                        }}
+                        onChange={(e) =>
+                          updateItem(i, { quantity: Number(e.target.value) })
+                        }
+                      />
+                    </Field>
+                    <Field label="Unit price (LKR)">
+                      <input
+                        aria-label={`Item ${i + 1} price`}
+                        type="number"
+                        min="0"
+                        max="9999999999"
+                        step="0.01"
+                        required
+                        value={item.unit_price}
+                        onFocus={(e) => e.target.select()}
+                        onBlur={(e) => {
+                          e.target.value = String(item.unit_price);
+                        }}
+                        placeholder="0.00"
+                        onChange={(e) =>
+                          updateItem(i, { unit_price: Number(e.target.value) })
+                        }
+                      />
+                    </Field>
+                    <div className="visit-line-total">
+                      <small>Subtotal</small>
+                      <strong>{money(itemsTotal([item]))}</strong>
+                    </div>
+                  </div>
+                </div>
+              ),
+            )}
+          </section>
+        ))}
+      <div className="service-summary">
+        <span>
+          {duration
+            ? `${duration} minutes`
+            : "Product sale - no treatment time reserved"}
+        </span>
+        <strong>Total: {money(itemsTotal(items))}</strong>
+        {duration > 0 && (
           <span>
             {end ? `Ends at ${timeLabel(end)}` : "Must finish before midnight"}
           </span>
-        </div>
-      )}
+        )}
+      </div>
       <div className="form-grid">
         <Field label="Appointment date *">
           <input
@@ -334,7 +489,11 @@ export function AppointmentForm(
         </Field>
       </div>
       <Field label="Status">
-        <select name="status" defaultValue={v?.status || "Confirmed"}>
+        <select
+          name="status"
+          value={visitStatus}
+          onChange={(e) => setVisitStatus(e.target.value as typeof visitStatus)}
+        >
           {statuses.map((s) => (
             <option key={s}>{s}</option>
           ))}
@@ -346,6 +505,51 @@ export function AppointmentForm(
           defaultValue={v?.notes}
           placeholder="Anything we should know before the visit…"
         />
+      </Field>
+      <Footer {...f} onClose={props.onClose} />
+    </form>
+  );
+}
+
+export function ProductForm(props: Props<Product>) {
+  const f = useForm(props),
+    v = props.initial;
+  return (
+    <form
+      onSubmit={(e) =>
+        f.submit(e, (x) => ({
+          ...x,
+          name: String(x.name).trim(),
+          price: Number(x.price),
+          is_active: x.is_active === "true",
+        }))
+      }
+    >
+      <Field label="Product name *">
+        <input
+          name="name"
+          required
+          maxLength={200}
+          pattern=".*\S.*"
+          defaultValue={v?.name}
+        />
+      </Field>
+      <Field label="Price (LKR) *">
+        <input
+          name="price"
+          type="number"
+          required
+          min="0"
+          max="9999999999"
+          step="0.01"
+          defaultValue={v?.price}
+        />
+      </Field>
+      <Field label="Availability">
+        <select name="is_active" defaultValue={String(v?.is_active ?? true)}>
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
       </Field>
       <Footer {...f} onClose={props.onClose} />
     </form>

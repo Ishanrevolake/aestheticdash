@@ -29,7 +29,7 @@ export async function createRevenueWorkbook(
     ["Currency / timezone", "LKR / Asia/Colombo"],
     [
       "Basis",
-      "Completed appointments at current service prices; not recorded payments.",
+      "Completed visits at saved item prices; legacy visits use current service prices; not recorded payments.",
     ],
     [],
     ["Period", "Income (LKR)", "From", "To"],
@@ -80,7 +80,7 @@ export async function createRevenueWorkbook(
       new Date(row.appointment_date + "T00:00:00Z"),
       row.start_time.slice(0, 5),
       data.customers.find((c) => c.id === row.customer_id)?.full_name ||
-        "Unavailable customer",
+        "Walk-in customer",
       row.service,
       row.status,
       row.amount,

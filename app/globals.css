@@ -1634,6 +1634,15 @@ fieldset {
   margin-bottom: 24px;
 }
 .login-form > [role="status"] { margin-top: 12px; font-size: 14px; line-height: 1.6; }
+.visit-item {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 12px;
+}
+.visit-item .form-grid { margin-bottom: 0; }
+.item-subtotal { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.visit-items { max-width: 100%; }
 .revenue-toolbar {
   display: flex;
   align-items: center;
@@ -1946,4 +1955,24 @@ fieldset {
 .chart-help {
   padding: 12px 24px 24px;
   font-size: 13px;
+}
+
+/* Visit editor: separate services from retail items. */
+.visit-section { padding: 18px; margin: 20px 0; border: 1px solid var(--border); border-radius: 14px; background: var(--soft); }
+.visit-section-heading, .visit-item-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.visit-section-heading h3 { margin: 0; font-size: 18px; }
+.visit-section-heading > span { color: var(--muted); font-size: 12px; }
+.visit-section .visit-item { background: var(--paper, var(--bg)); padding: 16px; }
+.visit-item-heading strong { display: block; font-size: 15px; }
+.visit-item-heading small, .visit-line-total small { display: block; color: var(--muted); margin-top: 4px; font-size: 12px; }
+.visit-item-fields { display: grid; grid-template-columns: 80px minmax(100px, 1fr) minmax(110px, 1fr); gap: 14px; align-items: center; }
+.visit-item-fields .field { margin: 0; min-width: 0; }
+.visit-item-fields input { width: 100%; }
+.visit-line-total { text-align: right; }
+.visit-line-total strong { display: block; margin-top: 8px; font-size: 15px; }
+@media (max-width: 540px) {
+ .visit-section { padding: 12px; }
+ .visit-item-fields { grid-template-columns: 70px minmax(0, 1fr); }
+ .visit-line-total { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid var(--border); }
+ .visit-line-total strong { margin: 0; }
 }

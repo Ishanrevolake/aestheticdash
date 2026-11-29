@@ -94,13 +94,7 @@ export function Modal({
     ref.current?.showModal();
   }, []);
   return (
-    <dialog
-      ref={ref}
-      onCancel={onClose}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
+    <dialog ref={ref} onCancel={(e) => e.preventDefault()}>
       <div className="modal-head">
         <div>
           <span className="eyebrow">VINU • CLIENT CARE</span>

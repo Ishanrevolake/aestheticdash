@@ -33,10 +33,12 @@ export function overlaps(
   items: Appointment[],
 ) {
   return (
+    a.start_time.slice(0, 5) !== a.end_time.slice(0, 5) &&
     !["Cancelled", "No Show"].includes(a.status) &&
     items.some(
       (b) =>
         b.id !== a.id &&
+        b.start_time.slice(0, 5) !== b.end_time.slice(0, 5) &&
         b.appointment_date === a.appointment_date &&
         !["Cancelled", "No Show"].includes(b.status) &&
         a.start_time.slice(0, 5) < b.end_time.slice(0, 5) &&
