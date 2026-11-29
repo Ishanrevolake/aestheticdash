@@ -4,7 +4,7 @@ Staff management app built with Next.js and Supabase. Business timezone: Asia/Co
 
 ## Connect Supabase
 
-1. Create a Supabase project. In its SQL Editor run `supabase/migrations/001_initial.sql` once for a new database, then `supabase/migrations/002_staff_roles.sql`. If you already ran 001, run only 002. These migrations do not create sample customers, services or appointments.
+1. Create a Supabase project. In its SQL Editor run `supabase/migrations/001_initial.sql` once for a new database, then `supabase/migrations/002_staff_roles.sql`. Then run `supabase/migrations/003_service_duration.sql`. For existing databases, run only migrations you have not applied. These migrations do not create sample customers, services or appointments.
 2. In Supabase Authentication settings, disable public signups. Set the Site URL to `http://localhost:3000` for local testing.
 3. Under Authentication > Users > Add user, create two confirmed email/password accounts: one Admin and one Receptionist. Use your own emails and passwords.
 4. Open `supabase/provision-staff.sql`, replace the two example email addresses and names with those accounts, then run the script in the SQL Editor. Roles come from the profiles table; users cannot assign or edit their own roles. To change a role later, update it through trusted SQL.
@@ -47,3 +47,5 @@ Revenue estimates use completed appointments at current service prices, not trac
 Run `npm run typecheck`, `npm test`, and `npm run build` for local checks. Before connecting, `npm run test:browser` checks the login, protected URL redirects, branding, theme persistence and cleared demo storage. Live password login and Supabase RLS tests require your configured project and accounts.
 
 The integration follows Supabase's [SSR guidance](https://supabase.com/docs/guides/auth/server-side/creating-a-client) and [RLS guidance](https://supabase.com/docs/guides/database/postgres/row-level-security).
+
+Service duration changes update today?s and future Pending/Confirmed bookings in the same database transaction. Overlaps or midnight crossings reject the entire change. Past and terminal bookings keep their scheduled duration. Apply migration 003 to enable this behavior; existing bookings are reconciled when their service duration next changes. Category is no longer used in the app; the legacy database column is retained to preserve existing data.

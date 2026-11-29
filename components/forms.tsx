@@ -149,9 +149,6 @@ export function ServiceForm(props: Props<Service>) {
         <Field label="Service name *">
           <input name="name" required pattern=".*\S.*" defaultValue={v?.name} />
         </Field>
-        <Field label="Category *">
-          <input name="category" required defaultValue={v?.category} />
-        </Field>
         <Field label="Duration (minutes) *">
           <input
             name="duration_minutes"

@@ -6,9 +6,31 @@ import {
   useState,
   useId,
   type ReactElement,
+  type ComponentProps,
 } from "react";
-import { X, Search, CalendarDays } from "lucide-react";
+import { X, Search, CalendarDays, Eye, EyeOff } from "lucide-react";
 import type { Status } from "@/types";
+export function PasswordInput(props: Omit<ComponentProps<"input">, "type">) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="password-input">
+      <input {...props} type={visible ? "text" : "password"} />
+      <button
+        type="button"
+        className="password-toggle"
+        aria-label={visible ? "Hide password" : "Show password"}
+        aria-pressed={visible}
+        onClick={() => setVisible((value) => !value)}
+      >
+        {visible ? (
+          <EyeOff size={19} aria-hidden="true" />
+        ) : (
+          <Eye size={19} aria-hidden="true" />
+        )}
+      </button>
+    </div>
+  );
+}
 export function StatusBadge({ status }: { status: Status }) {
   return (
     <span className={`badge ${status.toLowerCase().replaceAll(" ", "-")}`}>

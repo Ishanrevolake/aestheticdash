@@ -24,7 +24,6 @@ export interface Customer extends RecordBase {
 }
 export interface Service extends RecordBase {
   name: string;
-  category: string;
   description: string;
   duration_minutes: number;
   price: number;

@@ -19,7 +19,9 @@ const assert = require("node:assert/strict");
     await page.goto(base);
     await page.getByRole("heading", { name: "Welcome back." }).waitFor();
     assert.equal(new URL(page.url()).pathname, "/login");
-    await page.waitForFunction(() => localStorage.getItem("aurea-demo-v1") === null);
+    await page.waitForFunction(
+      () => localStorage.getItem("aurea-demo-v1") === null,
+    );
     assert.equal(
       await page.evaluate(() => localStorage.getItem("aurea-demo-v1")),
       null,
@@ -31,7 +33,26 @@ const assert = require("node:assert/strict");
       0,
     );
     await page.getByLabel("Email address").fill("admin@example.com");
-    await page.getByLabel("Password").fill("test-only-value");
+    await page.getByLabel("Password", { exact: true }).fill("test-only-value");
+    await page
+      .getByRole("button", { name: "Show password", exact: true })
+      .click();
+    assert.equal(
+      await page.getByLabel("Password", { exact: true }).getAttribute("type"),
+      "text",
+    );
+    assert.equal(
+      await page.getByLabel("Password", { exact: true }).inputValue(),
+      "test-only-value",
+    );
+    await page
+      .getByRole("button", { name: "Hide password", exact: true })
+      .click();
+    assert.equal(
+      await page.getByLabel("Password", { exact: true }).getAttribute("type"),
+      "password",
+    );
+    assert.equal(new URL(page.url()).pathname, "/login");
     await page.getByRole("button", { name: "Switch to dark mode" }).click();
     await page.reload();
     await page.getByRole("button", { name: "Switch to light mode" }).waitFor();

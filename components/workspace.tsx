@@ -58,6 +58,7 @@ import {
   SearchInput,
   EmptyState,
   Field,
+  PasswordInput,
 } from "./ui";
 import {
   AppointmentForm,
@@ -207,7 +208,9 @@ export default function Workspace() {
       if (result.error)
         throw new Error(
           result.error.code === "23P01"
-            ? "This time was just booked. Choose another time."
+            ? table === "services"
+              ? "This duration would overlap an upcoming appointment. Adjust the bookings before changing the service duration."
+              : "This time was just booked. Choose another time."
             : result.error.message,
         );
       saved = result.data;
@@ -222,6 +225,10 @@ export default function Workspace() {
       };
       return next;
     });
+    // Refresh booking end times changed by the service duration trigger.
+    if (table === "services" && id && "duration_minutes" in values) {
+      await reload();
+    }
     return saved.id;
   }
   async function remove(table: Table, id: string) {
@@ -983,9 +990,7 @@ export default function Workspace() {
                   <div className="service-grid">
                     {data.services
                       .filter((s) =>
-                        `${s.name} ${s.category}`
-                          .toLowerCase()
-                          .includes(search.toLowerCase()),
+                        s.name.toLowerCase().includes(search.toLowerCase()),
                       )
                       .map((s, i) => (
                         <section className="panel service-card" key={s.id}>
@@ -1000,7 +1005,6 @@ export default function Workspace() {
                               {s.is_active ? "Active" : "Inactive"}
                             </span>
                           </div>
-                          <span className="eyebrow">{s.category}</span>
                           <h2>{s.name}</h2>
                           <p>
                             {s.description ||
@@ -1508,9 +1512,8 @@ function Login() {
             />
           </Field>
           <Field label="Password">
-            <input
+            <PasswordInput
               name="password"
-              type="password"
               required
               autoComplete="current-password"
               placeholder="Enter your password"

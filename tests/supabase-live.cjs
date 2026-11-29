@@ -72,7 +72,6 @@ async function apiChecks(account) {
         .from("services")
         .insert({
           name: run,
-          category: "Connection test",
           duration_minutes: 30,
           price: 1234,
           is_active: true,
@@ -137,6 +136,32 @@ async function apiChecks(account) {
       "09:30",
       "DB must derive end time",
     );
+    const readBooking = async () =>
+      ok(
+        await db
+          .from("appointments")
+          .select("end_time")
+          .eq("id", first.id)
+          .single(),
+      );
+    ok(
+      await db
+        .from("services")
+        .update({ duration_minutes: 20 })
+        .eq("id", service.id),
+    );
+    assert.equal(
+      (await readBooking()).end_time.slice(0, 5),
+      "09:20",
+      "Service edits must update upcoming booking duration",
+    );
+    ok(
+      await db
+        .from("services")
+        .update({ duration_minutes: 30 })
+        .eq("id", service.id),
+    );
+    assert.equal((await readBooking()).end_time.slice(0, 5), "09:30");
     const overlap = await db
       .from("appointments")
       .insert({ ...booking, start_time: "09:15", end_time: "09:45" })
@@ -156,6 +181,33 @@ async function apiChecks(account) {
         .single(),
     );
     ids.appointments.push(adjacent.id);
+    const conflictingDuration = await db
+      .from("services")
+      .update({ duration_minutes: 45 })
+      .eq("id", service.id);
+    assert.equal(
+      conflictingDuration.error?.code,
+      "23P01",
+      "Duration edits must reject overlaps",
+    );
+    assert.equal(
+      (await readBooking()).end_time.slice(0, 5),
+      "09:30",
+      "Rejected duration edits must roll back bookings",
+    );
+    assert.equal(
+      Number(
+        ok(
+          await db
+            .from("services")
+            .select("duration_minutes")
+            .eq("id", service.id)
+            .single(),
+        ).duration_minutes,
+      ),
+      30,
+      "Rejected duration edits must roll back the service",
+    );
     ok(
       await db
         .from("appointments")

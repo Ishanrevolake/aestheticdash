@@ -26,17 +26,16 @@ export function seed(): Data {
     notes: "",
   }));
   const services = [
-    ["Signature Hydrafacial", "Facials", 60, 8500],
-    ["Skin Consultation", "Consultations", 30, 2000],
-    ["Radiance Peel", "Skin treatments", 45, 6500],
-    ["Classic Pedicure", "Nail care", 45, 3500],
-    ["LED Light Therapy", "Skin treatments", 30, 4500],
-    ["Deep Cleansing Facial", "Facials", 60, 5000],
-  ].map(([name, category, duration_minutes, price], i) => ({
+    ["Signature Hydrafacial", 60, 8500],
+    ["Skin Consultation", 30, 2000],
+    ["Radiance Peel", 45, 6500],
+    ["Classic Pedicure", 45, 3500],
+    ["LED Light Therapy", 30, 4500],
+    ["Deep Cleansing Facial", 60, 5000],
+  ].map(([name, duration_minutes, price], i) => ({
     ...base,
     id: `service-${i}`,
     name: String(name),
-    category: String(category),
     duration_minutes: Number(duration_minutes),
     price: Number(price),
     is_active: true,
